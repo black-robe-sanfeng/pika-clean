@@ -52,13 +52,17 @@ pub const DEV_CACHE_DIRS: [&str; 16] = [
 
 /// AI 编程工具的缓存和日志（相对用户主目录），删了会自动重新生成。
 /// `vm_bundles` 是 Claude 桌面版的虚拟机镜像，删了下次用到时会重新下载，所以这一类默认不勾选。
-pub const AI_CACHE_DIRS: [&str; 15] = [
+/// 新版桌面版的目录叫 `Claude-3p`，两个名字都认。
+pub const AI_CACHE_DIRS: [&str; 18] = [
     "Library/Caches/claude-cli-nodejs",
     ".claude/shell-snapshots",
     ".claude/paste-cache",
     "Library/Application Support/Claude/Cache",
     "Library/Application Support/Claude/Code Cache",
     "Library/Application Support/Claude/vm_bundles",
+    "Library/Application Support/Claude-3p/vm_bundles",
+    "Library/Application Support/Claude-3p/GPUCache",
+    "Library/Application Support/Claude-3p/GraphiteDawnCache",
     ".codex/cache",
     ".codex/log",
     ".local/share/opencode/log",
@@ -528,6 +532,55 @@ pub(crate) fn find_stale_deps(home: &Path, now: SystemTime, days: u64, stop: &St
     (found, true)
 }
 
+/// 活跃项目里的构建产物和 Claude 工作副本：`target`（同级有 Cargo.toml 或 pom.xml）、
+/// `build`（同级有 build.gradle 或 build.gradle.kts）、`.claude/worktrees`。
+/// 只读，不跟随符号链接，也不进入这些目录本身。
+pub(crate) fn find_build_artifacts(home: &Path, stop: &Stop) -> (Vec<(PathBuf, SystemTime)>, bool) {
+    let mut found = Vec::new();
+    let mut stack: Vec<(PathBuf, u32)> = vec![(home.to_path_buf(), 0)];
+    while let Some((dir, depth)) = stack.pop() {
+        if stop.hit() {
+            return (found, false);
+        }
+        let Ok(entries) = fs::read_dir(&dir) else { continue };
+        let (mut subdirs, mut files) = (HashSet::new(), HashSet::new());
+        for e in entries.flatten() {
+            let name = e.file_name().to_string_lossy().into_owned();
+            match e.file_type() {
+                Ok(ft) if ft.is_dir() => drop(subdirs.insert(name)),
+                Ok(ft) if ft.is_file() => drop(files.insert(name)),
+                _ => {}
+            }
+        }
+        let mut add = |rel: &str| {
+            let path = dir.join(rel);
+            // 符号链接不算：删掉它只会让目标失去一个入口，并不释放空间
+            if path.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+                found.push((path.clone(), path.symlink_metadata().ok().and_then(|m| m.modified().ok()).unwrap_or(UNIX_EPOCH)));
+            }
+        };
+        if subdirs.contains("target") && (files.contains("Cargo.toml") || files.contains("pom.xml")) {
+            add("target");
+        }
+        if subdirs.contains("build") && (files.contains("build.gradle") || files.contains("build.gradle.kts")) {
+            add("build");
+        }
+        // 项目扫描跳过 . 开头的目录，Claude 的工作副本藏在项目的 .claude 里，单独看一眼
+        if dir.join(".claude/worktrees").symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            add(".claude/worktrees");
+        }
+        if depth < STALE_MAX_DEPTH {
+            for s in subdirs {
+                let skip = s.starts_with('.') || s.ends_with(".app") || PROJECT_DEP_DIRS.iter().any(|(d, _)| *d == s) || (depth == 0 && STALE_SKIP_TOP.contains(&s.as_str()));
+                if !skip {
+                    stack.push((dir.join(s), depth + 1));
+                }
+            }
+        }
+    }
+    (found, true)
+}
+
 impl CategoryId {
     pub fn as_str(self) -> &'static str {
         match self {
@@ -539,6 +592,7 @@ impl CategoryId {
             Self::Logs => "logs",
             Self::DevCache => "dev_cache",
             Self::StaleProjects => "stale_projects",
+            Self::BuildArtifacts => "build_artifacts",
             Self::AiCache => "ai_cache",
             Self::AiHistory => "ai_history",
             Self::CrashDumps => "crash_dumps",
@@ -587,6 +641,8 @@ pub fn default_rules(home: &Path) -> Vec<Rule> {
         Rule { default_selected: false, only: &DEV_CACHE_DIRS, ..rule(CategoryId::DevCache, home.to_path_buf()) },
         // 动的是用户项目目录里的东西，所以默认不勾选，而且只移到废纸篓
         Rule { default_selected: false, older_than_days: Some(STALE_PROJECT_DAYS), ..rule(CategoryId::StaleProjects, home.to_path_buf()) },
+        // 活跃项目的编译输出和工作副本：删了要重新编译，默认不勾选；动的是项目目录，只移到废纸篓
+        Rule { default_selected: false, ..rule(CategoryId::BuildArtifacts, home.to_path_buf()) },
         // 工具可能正开着，删缓存会打断它，所以默认不勾选
         Rule { default_selected: false, only: &AI_CACHE_DIRS, ..rule(CategoryId::AiCache, home.to_path_buf()) },
         // 对话记录是用户自己的东西：默认不勾选，只移到废纸篓
@@ -707,9 +763,13 @@ fn scan_category(rule: &Rule, now: SystemTime, recent: &dyn Fn(&Path, u64) -> Ha
         cat.total_bytes = cat.items.iter().map(|i| i.size_bytes).sum();
         return cat;
     }
-    if matches!(rule.id, CategoryId::StaleProjects | CategoryId::AiHistory | CategoryId::HomebrewOld) {
+    if matches!(rule.id, CategoryId::StaleProjects | CategoryId::BuildArtifacts | CategoryId::AiHistory | CategoryId::HomebrewOld) {
         // 这几类的条目是找出来的，不是写死的；找到的路径记进 only，删除前的守卫照样只认这几个
-        let found: Vec<(PathBuf, SystemTime)> = if rule.id == CategoryId::AiHistory {
+        let found: Vec<(PathBuf, SystemTime)> = if rule.id == CategoryId::BuildArtifacts {
+            let (found, done) = find_build_artifacts(&rule.root, &stop.within(STALE_FIND_BUDGET));
+            cat.partial = !done;
+            found
+        } else if rule.id == CategoryId::AiHistory {
             let found = find_ai_history(&rule.root, now, rule.older_than_days.unwrap_or(AI_HISTORY_DAYS));
             found.into_iter().filter_map(|p| Some((p.clone(), p.symlink_metadata().ok()?.modified().ok()?))).collect()
         } else if rule.id == CategoryId::HomebrewOld {
@@ -1294,6 +1354,24 @@ mod tests {
         assert!(c.removal == crate::remove::Mode::Trash && !c.partial);
         let at = t.0.join("Documents").symlink_metadata().unwrap().accessed().unwrap();
         assert!(at <= long_ago + Duration::from_secs(1), "读过目录后把访问时间改回去了");
+    }
+
+    #[test]
+    fn 构建产物只认证明文件_工作副本不看项目类型() {
+        let t = TempTree::new();
+        t.file("rust/Cargo.toml", 1);
+        fs::create_dir_all(t.0.join("rust/target/debug")).unwrap();
+        // 没有构建文件的项目里的 build 不算
+        fs::create_dir_all(t.0.join("plain/build")).unwrap();
+        t.file("java/build.gradle.kts", 1);
+        fs::create_dir_all(t.0.join("java/build/classes")).unwrap();
+        fs::create_dir_all(t.0.join("app/.claude/worktrees/agent-1")).unwrap();
+        let cancel = AtomicBool::new(false);
+        let (found, done) = find_build_artifacts(&t.0, &Stop::for_test(&cancel));
+        assert!(done);
+        let mut got: Vec<_> = found.iter().map(|(p, _)| p.strip_prefix(&t.0).unwrap().to_string_lossy().into_owned()).collect();
+        got.sort();
+        assert_eq!(got, ["app/.claude/worktrees", "java/build", "rust/target"]);
     }
 
     #[test]

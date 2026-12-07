@@ -11,6 +11,7 @@ export const CATEGORY: Record<CategoryId, { name: string; desc: string; icon: Ic
   old_downloads: { name: t('旧下载文件'), desc: t('超过 90 天没有打开过，建议先查看'), icon: 'down', color: 'c-orange' },
   logs: { name: t('日志文件'), desc: t('系统与应用的运行日志'), icon: 'doc', color: 'c-teal' },
   stale_projects: { name: t('不活跃项目的依赖'), desc: t('超过 90 天没动过的项目里的 node_modules、target 等，需要时可重新安装'), icon: 'cube', color: 'c-orange' },
+  build_artifacts: { name: t('构建产物'), desc: t('活跃项目里的编译输出和 Claude 工作副本（target、build、.claude/worktrees），删了需要重新编译；只移到废纸篓'), icon: 'cube', color: 'c-purple' },
   dev_cache: { name: t('开发工具缓存'), desc: t('包管理器下载的依赖、Xcode 构建缓存和模拟器缓存，删了下次构建会变慢'), icon: 'cube', color: 'c-purple' },
   ai_cache: { name: t('AI 工具缓存'), desc: t('Claude、Codex、OpenCode、Cursor 等的缓存和日志，清理前先退出这些工具'), icon: 'scan', color: 'c-indigo' },
   ai_history: { name: t('AI 对话记录'), desc: t('超过 30 天没动过的会话，删了就不能再接着聊；不含 Claude Code 的长期记忆'), icon: 'chat', color: 'c-teal' },
