@@ -42,7 +42,7 @@ const itemName = (cat: CategoryId, path: string) => {
     return tool ? `${tool} · ${tail(cat === 'ai_history' ? 2 : 1)}` : tail(2);
   }
   if (cat === 'browser_privacy') return `${BROWSERS.find(([k]) => path.includes(k))?.[1] ?? 'Safari'} · ${baseName(path)}`;
-  return cat === 'stale_projects' || cat === 'dev_cache' ? tail(2) : baseName(path);
+  return cat === 'stale_projects' || cat === 'dev_cache' || cat === 'build_artifacts' ? tail(2) : baseName(path);
 };
 
 const sizeOf = (items: { size_bytes: number }[]) => items.reduce((s, i) => s + i.size_bytes, 0);

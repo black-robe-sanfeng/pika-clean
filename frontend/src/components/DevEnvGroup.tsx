@@ -11,6 +11,7 @@ export const DEV_COMMAND: Record<DevTarget['kind'], string> = {
   docker_build_cache: 'docker builder prune -a -f',
   docker_stopped_containers: 'docker container prune -f',
   docker_unused_images: 'docker image prune -a -f',
+  docker_unused_volumes: 'docker volume prune -a -f',
   sim_unavailable: 'xcrun simctl delete unavailable',
   sim_device: 'xcrun simctl delete',
   sim_runtime: 'xcrun simctl runtime delete',
@@ -52,6 +53,7 @@ export function useDevEnv(stamp: unknown) {
           { key: 'docker_build_cache', target: { kind: 'docker_build_cache' }, name: t('Docker 构建缓存'), desc: t('删了下次构建要重新下载，不影响已有镜像'), bytes: docker.build_cache.reclaimable_bytes },
           { key: 'docker_stopped_containers', target: { kind: 'docker_stopped_containers' }, name: t('Docker 已停止的容器'), desc: t('容器里写过的数据会一起删掉'), bytes: docker.containers.reclaimable_bytes },
           { key: 'docker_unused_images', target: { kind: 'docker_unused_images' }, name: t('Docker 没在用的镜像'), desc: t('没有容器在用的镜像，要用时重新下载'), bytes: docker.images.reclaimable_bytes },
+          { key: 'docker_unused_volumes', target: { kind: 'docker_unused_volumes' }, name: t('Docker 没在用的数据卷'), desc: t('没有容器在用的卷，里面可能是数据库数据，删了找不回'), bytes: docker.volumes.reclaimable_bytes },
         ]
       : [];
   const unavailable = sims?.devices.filter((d) => !d.available) ?? [];
@@ -139,6 +141,15 @@ export function DevEnvRows({ dev, onOpen }: { dev: DevEnv; onOpen: () => void })
 
   return (
     <>
+      {docker.state === 'not_installed' && (
+        <div className="row off">
+          <Tile name="box" color="c-teal" />
+          <span className="grow">
+            <span>Docker</span>
+            <small>{t('没有找到 Docker，安装并打开后重新扫描')}</small>
+          </span>
+        </div>
+      )}
       {docker.state === 'not_running' && (
         <div className="row off">
           <Tile name="box" color="c-teal" />
@@ -148,7 +159,7 @@ export function DevEnvRows({ dev, onOpen }: { dev: DevEnv; onOpen: () => void })
           </span>
         </div>
       )}
-      {docker.state === 'ready' && row('docker', 'box', 'c-teal', 'Docker', t('构建缓存、已停止的容器、没在用的镜像；数据卷不清理'), dockerRows, 'docker')}
+      {docker.state === 'ready' && row('docker', 'box', 'c-teal', 'Docker', t('构建缓存、已停止的容器、没在用的镜像和数据卷'), dockerRows, 'docker')}
       {simRows(rows).length > 0 &&
         row('sims', 'gpu', 'c-indigo', t('模拟器'), t('{0} 台设备、{1} 个系统版本，点开逐个勾选', deviceRows.length + (unavailableRow ? 1 : 0), runtimeRows.length), simRows(rows), 'sims')}
     </>
@@ -210,19 +221,7 @@ export function DevEnvSheet({ dev }: { dev: DevEnv }) {
                 <Check all={picked.has(r.key)} disabled={!!r.blocked} onChange={() => pick([r.key], !picked.has(r.key))} />
               </label>
             ))}
-            {fold === 'docker' && docker.state === 'ready' && (
-              <div className="row off">
-                <span className="grow">
-                  <span>
-                    {t('Docker 数据卷')}
-                    <em className="tag">{t('不清理')}</em>
-                  </span>
-                  <small>{t('里面是数据库之类的数据，只显示大小')}</small>
-                </span>
-                <span className="num">{bytes(docker.volumes.size_bytes)}</span>
-              </div>
-            )}
-          </div>
+                      </div>
         </Fragment>
       ))}
     </Sheet>

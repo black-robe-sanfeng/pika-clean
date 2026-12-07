@@ -80,6 +80,7 @@ export type CategoryId =
   | 'logs'
   | 'dev_cache'
   | 'stale_projects'
+  | 'build_artifacts'
   | 'ai_cache'
   | 'ai_history'
   | 'crash_dumps'
@@ -422,6 +423,7 @@ export type DevTarget =
   | { kind: 'docker_build_cache' }
   | { kind: 'docker_stopped_containers' }
   | { kind: 'docker_unused_images' }
+  | { kind: 'docker_unused_volumes' }
   | { kind: 'sim_unavailable' }
   | { kind: 'sim_device'; id: string }
   | { kind: 'sim_runtime'; id: string };

@@ -10,7 +10,7 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 
 pub const XCRUN: &str = "/usr/bin/xcrun";
 /// 读取的超时：Docker 守护进程刚启动时 `docker system df` 会卡住
-pub const READ_TIMEOUT: Duration = Duration::from_secs(10);
+pub const READ_TIMEOUT: Duration = Duration::from_secs(20);
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
 pub struct Usage {
@@ -194,7 +194,7 @@ pub fn parse_runtimes(out: &str, devices: &[SimDevice]) -> Vec<SimRuntime> {
     runtimes
 }
 
-/// 能清理的部分合计，用来算清理前后差了多少。不含 Docker 数据卷。
+/// 能清理的部分合计，用来算清理前后差了多少。
 pub fn total(r: &DevEnvReport) -> u64 {
     docker_total(&r.docker).unwrap_or(0) + r.simulators.as_ref().map_or(0, sims_total)
 }
@@ -202,7 +202,7 @@ pub fn total(r: &DevEnvReport) -> u64 {
 /// 读不到（没装、没开、没响应）时为 None
 fn docker_total(d: &Docker) -> Option<u64> {
     match d {
-        Docker::Ready { images, containers, build_cache, .. } => Some(images.size_bytes + containers.size_bytes + build_cache.size_bytes),
+        Docker::Ready { images, containers, volumes, build_cache } => Some(images.size_bytes + containers.size_bytes + volumes.size_bytes + build_cache.size_bytes),
         _ => None,
     }
 }
@@ -218,7 +218,7 @@ pub fn freed(before: &DevEnvReport, after: &DevEnvReport, targets: &[crate::remo
     let mut estimated = false;
     let docker = match (docker_total(&before.docker), docker_total(&after.docker), &before.docker) {
         (Some(b), Some(a), _) => b.saturating_sub(a),
-        (Some(_), None, Docker::Ready { images, containers, build_cache, .. }) => {
+        (Some(_), None, Docker::Ready { images, containers, volumes, build_cache }) => {
             estimated = true;
             targets
                 .iter()
@@ -226,6 +226,7 @@ pub fn freed(before: &DevEnvReport, after: &DevEnvReport, targets: &[crate::remo
                     Target::DockerBuildCache => build_cache.reclaimable_bytes,
                     Target::DockerStoppedContainers => containers.reclaimable_bytes,
                     Target::DockerUnusedImages => images.reclaimable_bytes,
+                    Target::DockerUnusedVolumes => volumes.reclaimable_bytes,
                     _ => 0,
                 })
                 .sum()
@@ -360,9 +361,9 @@ mod tests {
     fn 合计只算能清理的部分() {
         let devices = parse_devices(DEVICES, &|_| None);
         let r = DevEnvReport { docker: parse_docker_df(DF), simulators: Some(Simulators { runtimes: parse_runtimes(RUNTIMES, &devices), devices }) };
-        let docker = 42_030_000_000 + 462_700_000 + 1_467_000_000; // 不含数据卷
+        let docker = 42_030_000_000 + 462_700_000 + 1_874_000_000 + 1_467_000_000;
         let sims = 18_337_792 + 2_000_000_000 + 7_500_000_000 + 6_800_000_000;
-        assert_eq!(total(&r), docker + sims, "不含数据卷");
+        assert_eq!(total(&r), docker + sims, "数据卷也计入可清理空间");
     }
 
     #[test]

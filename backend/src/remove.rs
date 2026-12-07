@@ -29,10 +29,16 @@ pub fn mode_of(id: CategoryId) -> Mode {
         // 固件可以重新下载；Homebrew 旧版本是 brew 自己认定可以删的
         CategoryId::IosFirmware | CategoryId::HomebrewOld => Mode::Permanent,
         // 个人文件和项目目录只进废纸篓（规格 D-12）
-        CategoryId::OldDownloads | CategoryId::StaleProjects | CategoryId::AiHistory => Mode::Trash,
+        CategoryId::OldDownloads | CategoryId::StaleProjects | CategoryId::BuildArtifacts | CategoryId::AiHistory => Mode::Trash,
         CategoryId::IosBackups | CategoryId::XcodeArchives | CategoryId::MailDownloads | CategoryId::Duplicates | CategoryId::LargeFiles | CategoryId::Installers | CategoryId::Screenshots | CategoryId::SimilarPhotos => Mode::Trash,
         CategoryId::BrowserPrivacy => Mode::Trash,
     }
+}
+
+/// 构建产物只认这三种目录名，别的目录一概不碰
+fn is_build_artifact(path: &Path) -> bool {
+    let named = |n: &str| path.file_name() == Some(std::ffi::OsStr::new(n));
+    named("target") || named("build") || (named("worktrees") && path.parent().and_then(Path::file_name) == Some(std::ffi::OsStr::new(".claude")))
 }
 
 /// 有没有叫这个名字的进程在运行。
@@ -52,7 +58,12 @@ fn guard(cat: &Category, item: &Item) -> Result<(), String> {
         // 固定路径的类别：条目必须就是规则里写明的某个目录，是真目录而不是链接，解析后仍在扫描位置之内
         let listed = cat.only.iter().any(|rel| cat.root.join(rel) == item.path);
         // 项目里的东西只认那几种依赖目录的名字，别的一概不碰
-        let listed = listed && (cat.id != CategoryId::StaleProjects || crate::scan::PROJECT_DEP_DIRS.iter().any(|(d, _)| item.path.file_name() == Some(std::ffi::OsStr::new(d))));
+        let listed = listed
+            && match cat.id {
+                CategoryId::StaleProjects => crate::scan::PROJECT_DEP_DIRS.iter().any(|(d, _)| item.path.file_name() == Some(std::ffi::OsStr::new(d))),
+                CategoryId::BuildArtifacts => is_build_artifact(&item.path),
+                _ => true,
+            };
         let meta = item.path.symlink_metadata().map_err(|e| format!("{}{e}", t("条目已不存在：")))?;
         let root = fs::canonicalize(&cat.root).map_err(|e| format!("{}{e}", t("扫描位置已不存在：")))?;
         let real = fs::canonicalize(&item.path).map_err(|e| format!("{}{e}", t("条目已不存在：")))?;
@@ -326,6 +337,7 @@ pub enum Target {
     DockerBuildCache,
     DockerStoppedContainers,
     DockerUnusedImages,
+    DockerUnusedVolumes,
     SimUnavailable,
     SimDevice(String),
     SimRuntime(String),
@@ -379,6 +391,7 @@ fn command_for(target: &Target, now: &crate::devenv::DevEnvReport, docker: Optio
         Target::DockerBuildCache => Ok((docker()?, args(&["builder", "prune", "-a", "-f"]))),
         Target::DockerStoppedContainers => Ok((docker()?, args(&["container", "prune", "-f"]))),
         Target::DockerUnusedImages => Ok((docker()?, args(&["image", "prune", "-a", "-f"]))),
+        Target::DockerUnusedVolumes => Ok((docker()?, args(&["volume", "prune", "-a", "-f"]))),
         Target::SimUnavailable => Ok((xcrun, args(&["simctl", "delete", "unavailable"]))),
         Target::SimDevice(udid) => {
             let known = is_uuid(udid) && sims.is_some_and(|s| s.devices.iter().any(|d| &d.udid == udid));

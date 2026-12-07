@@ -190,6 +190,8 @@ pub enum CategoryId {
     DevCache,
     /// 很久没动过的项目里可以重新生成的依赖和构建目录（node_modules、target 等）
     StaleProjects,
+    /// 活跃项目里的构建产物和 Claude 工作副本（target、build、.claude/worktrees），删了要重新编译。项目目录，只进废纸篓
+    BuildArtifacts,
     /// AI 编程工具（Claude、Codex、OpenCode、Cursor 等）可以重新生成的缓存和日志
     AiCache,
     /// AI 编程工具很久没动过的对话记录和改动快照
