@@ -9,3 +9,6 @@ Makefile.local
 .claude/settings.local.json
 .superpowers/
 .codegraph
+docs/history-session/
+docs/.mcp-probe/
+.mcp-probe-kit/plans/

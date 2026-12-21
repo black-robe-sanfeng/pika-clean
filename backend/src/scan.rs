@@ -532,8 +532,41 @@ pub(crate) fn find_stale_deps(home: &Path, now: SystemTime, days: u64, stop: &St
     (found, true)
 }
 
-/// 活跃项目里的构建产物和 Claude 工作副本：`target`（同级有 Cargo.toml 或 pom.xml）、
-/// `build`（同级有 build.gradle 或 build.gradle.kts）、`.claude/worktrees`。
+/// 记录一个构建产物目录。符号链接不算：删掉它只让目标失去一个入口，并不释放空间。
+fn push_artifact(found: &mut Vec<(PathBuf, SystemTime)>, path: PathBuf) {
+    if path.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+        let last = path.symlink_metadata().ok().and_then(|m| m.modified().ok()).unwrap_or(UNIX_EPOCH);
+        found.push((path, last));
+    }
+}
+
+/// Cargo 的增量缓存：`target/<profile>/incremental`，交叉编译在
+/// `target/<triple>/<profile>/incremental`。只认这两层，不碰 deps、build 等其他编译结果。
+fn incremental_dirs(target: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let Ok(entries) = fs::read_dir(target) else { return found };
+    for entry in entries.flatten() {
+        let profile = entry.path();
+        if !profile.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            continue;
+        }
+        let direct = profile.join("incremental");
+        if direct.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+            found.push(direct);
+            continue;
+        }
+        for inner in fs::read_dir(&profile).into_iter().flatten().flatten() {
+            let path = inner.path().join("incremental");
+            if path.symlink_metadata().is_ok_and(|m| m.is_dir()) {
+                found.push(path);
+            }
+        }
+    }
+    found
+}
+
+/// 活跃项目里的构建产物和 Claude 工作副本：Cargo 的 `target/*/incremental`、
+/// Maven 的 `target`、Gradle 的 `build`、`.claude/worktrees`。
 /// 只读，不跟随符号链接，也不进入这些目录本身。
 pub(crate) fn find_build_artifacts(home: &Path, stop: &Stop) -> (Vec<(PathBuf, SystemTime)>, bool) {
     let mut found = Vec::new();
@@ -552,23 +585,21 @@ pub(crate) fn find_build_artifacts(home: &Path, stop: &Stop) -> (Vec<(PathBuf, S
                 _ => {}
             }
         }
-        let mut add = |rel: &str| {
-            let path = dir.join(rel);
-            // 符号链接不算：删掉它只会让目标失去一个入口，并不释放空间
-            if path.symlink_metadata().is_ok_and(|m| m.is_dir()) {
-                found.push((path.clone(), path.symlink_metadata().ok().and_then(|m| m.modified().ok()).unwrap_or(UNIX_EPOCH)));
+        if subdirs.contains("target") {
+            if files.contains("Cargo.toml") {
+                // Cargo 只清增量缓存，deps 等编译结果保留，删了不会重新下载依赖
+                for path in incremental_dirs(&dir.join("target")) {
+                    push_artifact(&mut found, path);
+                }
+            } else if files.contains("pom.xml") {
+                push_artifact(&mut found, dir.join("target"));
             }
-        };
-        if subdirs.contains("target") && (files.contains("Cargo.toml") || files.contains("pom.xml")) {
-            add("target");
         }
         if subdirs.contains("build") && (files.contains("build.gradle") || files.contains("build.gradle.kts")) {
-            add("build");
+            push_artifact(&mut found, dir.join("build"));
         }
         // 项目扫描跳过 . 开头的目录，Claude 的工作副本藏在项目的 .claude 里，单独看一眼
-        if dir.join(".claude/worktrees").symlink_metadata().is_ok_and(|m| m.is_dir()) {
-            add(".claude/worktrees");
-        }
+        push_artifact(&mut found, dir.join(".claude/worktrees"));
         if depth < STALE_MAX_DEPTH {
             for s in subdirs {
                 let skip = s.starts_with('.') || s.ends_with(".app") || PROJECT_DEP_DIRS.iter().any(|(d, _)| *d == s) || (depth == 0 && STALE_SKIP_TOP.contains(&s.as_str()));
@@ -1360,7 +1391,12 @@ mod tests {
     fn 构建产物只认证明文件_工作副本不看项目类型() {
         let t = TempTree::new();
         t.file("rust/Cargo.toml", 1);
-        fs::create_dir_all(t.0.join("rust/target/debug")).unwrap();
+        fs::create_dir_all(t.0.join("rust/target/debug/incremental")).unwrap();
+        fs::create_dir_all(t.0.join("rust/target/debug/deps")).unwrap();
+        fs::create_dir_all(t.0.join("rust/target/aarch64-apple-darwin/debug/incremental")).unwrap();
+        // Maven 还是整个 target
+        t.file("mvn/pom.xml", 1);
+        fs::create_dir_all(t.0.join("mvn/target/classes")).unwrap();
         // 没有构建文件的项目里的 build 不算
         fs::create_dir_all(t.0.join("plain/build")).unwrap();
         t.file("java/build.gradle.kts", 1);
@@ -1371,7 +1407,7 @@ mod tests {
         assert!(done);
         let mut got: Vec<_> = found.iter().map(|(p, _)| p.strip_prefix(&t.0).unwrap().to_string_lossy().into_owned()).collect();
         got.sort();
-        assert_eq!(got, ["app/.claude/worktrees", "java/build", "rust/target"]);
+        assert_eq!(got, ["app/.claude/worktrees", "java/build", "mvn/target", "rust/target/aarch64-apple-darwin/debug/incremental", "rust/target/debug/incremental"]);
     }
 
     #[test]

@@ -277,7 +277,7 @@ h1.title-row .pill+.btn,h1.title-row .pill+.pill{margin-left:0}
 .pr{display:grid;grid-template-columns:22px 1fr 110px 62px 44px 40px;align-items:center;gap:8px;height:28px}
 .pr .x{height:22px;border-radius:11px;background:var(--fill);color:var(--label);font-size:12px;transition:background .15s,color .15s}
 .pr .x:hover{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
-.pr .x.armed{background:var(--red);color:#fff}
+.pr .x.armed{background:var(--danger-solid,var(--red));color:#fff}
 .pr.h{height:22px;margin:6px 0 0;color:var(--sub);font-size:11px;text-align:right}
 .pr .num{text-align:right;font-size:13px;color:var(--sub)}
 .pr .num.on{color:var(--label)}.pr .num.hot{color:var(--warn)}
@@ -296,16 +296,16 @@ h1.title-row .pill+.btn,h1.title-row .pill+.pill{margin-left:0}
 /* 原皮肤：保留蓝色渐变及玻璃卡片。原皮肤下菜单栏面板仍是系统玻璃。 */
 @property --accent{syntax:'<color>';inherits:true;initial-value:#3567D6}
 .window,.window~.scrim{color-scheme:dark;
---g1:color-mix(in oklab,var(--accent),#fff 20%);--g2:var(--accent);--g3:color-mix(in oklab,var(--accent) 42%,#1B1250);
---win:color-mix(in srgb,var(--g3) 82%,#000);--card:rgba(255,255,255,.11);--label:#FFF;--sub:rgba(255,255,255,.68);--sep:rgba(255,255,255,.13);--fill:rgba(255,255,255,.15);--glass:color-mix(in srgb,var(--g3) 70%,transparent);--tile:rgba(255,255,255,.08);
+--g1:var(--accent);--g2:color-mix(in oklab,var(--accent),#1B1250 28%);--g3:color-mix(in oklab,var(--accent) 36%,#1B1250);
+--win:color-mix(in srgb,var(--g3) 82%,#000);--card:rgba(255,255,255,.1);--label:#FFF;--sub:rgba(255,255,255,.88);--sep:rgba(255,255,255,.16);--fill:rgba(255,255,255,.15);--glass:color-mix(in srgb,var(--g3) 70%,transparent);--tile:rgba(255,255,255,.08);
 --blue:#0A84FF;--green:#30D158;--orange:#FF9F0A;--red:#FF453A;--purple:#BF5AF2;--teal:#40C8E0;--indigo:#5E5CE6;--warn:#FFD08A;color:var(--label)}
-.window{transition:--accent .6s;background:radial-gradient(55% 45% at 80% 0,rgba(255,255,255,.13),transparent 70%),radial-gradient(50% 55% at 0 100%,color-mix(in srgb,var(--g1) 45%,transparent),transparent 70%),linear-gradient(160deg,var(--g1),var(--g2) 45%,var(--g3))}
+.window{transition:--accent .6s;background:radial-gradient(55% 65% at 95% 0,#66cfff42,transparent 75%),radial-gradient(50% 55% at 0 100%,#898bff66,transparent 80%),linear-gradient(150deg,var(--g1),var(--g2) 45%,var(--g3))}
 .window .main{background:none}
 /* 侧栏是一块浮起的玻璃，顶上让出红绿灯的位置 */
 .window .side{margin:44px 0 10px 10px;padding-top:14px;border:0;border-radius:14px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2)}
 .window .nav button.on{background:rgba(255,255,255,.22)}
 .window h1{font-size:34px}
-.window .group,.window .store{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
+.window .group,.window .store{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.22),0 5px 16px #13164212}
 .window :focus-visible{outline-color:#fff}
 /* 蓝色和紫色在同色的渐变上看不见，这几处换成白色 */
 .window .btn,.window~.scrim .btn{background:#fff;color:var(--g3)}
@@ -332,49 +332,59 @@ h1.title-row .pill+.btn,h1.title-row .pill+.pill{margin-left:0}
 
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-/* 主题目录：色调由完整主题决定，原皮肤始终使用原始蓝色。 */
+/* 根节点与预览卡片共用一份主题配色。深色主题的文字强调色与白字按钮底色分开。 */
 :root{--accent:#3567D6}
-:root[data-theme=jade]{--theme-paper:#f4f2e7;--theme-ink:#143c37;--theme-muted:#536963;--theme-accent:#216f62;--theme-art:url('/themes/jade-painting.jpg');--theme-edge:#b6beaa}
-:root[data-theme=ink]{--theme-paper:#f1f3f2;--theme-ink:#152934;--theme-muted:#5a6a72;--theme-accent:#526773;--theme-art:url('/themes/ink-painting.jpg');--theme-edge:#bcc5c7}
-:root[data-theme=plum]{--theme-paper:#f8efdf;--theme-ink:#48241e;--theme-muted:#78665c;--theme-accent:#a74935;--theme-art:url('/themes/plum-painting.jpg');--theme-edge:#d8c3ab}
-:root[data-theme=ember]{--theme-paper:#191815;--theme-ink:#f4e9d2;--theme-muted:#beb5a4;--theme-accent:#c45a37;--theme-art:url('/themes/ember-painting.jpg');--theme-edge:#796047}
-:root[data-theme=lotus]{--theme-paper:#fff3da;--theme-ink:#133b40;--theme-muted:#626f6b;--theme-accent:#08777b;--theme-art:url('/themes/lotus-painting.jpg');--theme-edge:#d3bb88}
-:root[data-theme=porcelain]{--theme-paper:#f5f6f3;--theme-ink:#142e5c;--theme-muted:#5b6d83;--theme-accent:#24569a;--theme-art:url('/themes/porcelain-painting.jpg');--theme-edge:#aebed1}
+[data-theme=jade]{--theme-paper:#f2f4eb;--theme-ink:#173d38;--theme-muted:#51665d;--theme-accent:#196d5d;--theme-art:url('/themes/jade-painting.jpg');--theme-edge:#aabfac}
+[data-theme=ink]{--theme-paper:#f3f5f4;--theme-ink:#1b303a;--theme-muted:#53656d;--theme-accent:#435e6b;--theme-art:url('/themes/ink-painting.jpg');--theme-edge:#afbec2}
+[data-theme=plum]{--theme-paper:#fcf3e9;--theme-ink:#4a2622;--theme-muted:#785951;--theme-accent:#a33b31;--theme-art:url('/themes/plum-painting.jpg');--theme-edge:#dcaf99}
+[data-theme=ember]{--theme-paper:#201c1a;--theme-ink:#fff0d4;--theme-muted:#d2bfa6;--theme-accent:#f4b86d;--theme-solid:#a04729;--theme-art:url('/themes/ember-painting.jpg');--theme-edge:#976c46}
+[data-theme=lotus]{--theme-paper:#fcf4e1;--theme-ink:#163a3a;--theme-muted:#5b6660;--theme-accent:#096c70;--theme-art:url('/themes/lotus-painting.jpg');--theme-edge:#d3b276}
+[data-theme=porcelain]{--theme-paper:#f2f6fc;--theme-ink:#162f55;--theme-muted:#506683;--theme-accent:#234f94;--theme-art:url('/themes/porcelain-painting.jpg');--theme-edge:#a1b8d5}
+[data-theme=wisteria]{--theme-paper:#f7f3fb;--theme-ink:#39294e;--theme-muted:#6d5c7d;--theme-accent:#755198;--theme-art:url('/themes/wisteria-painting.jpg');--theme-edge:#c2aed6}
+[data-theme=ginkgo]{--theme-paper:#fff6e3;--theme-ink:#472f17;--theme-muted:#765b38;--theme-accent:#915409;--theme-art:url('/themes/ginkgo-painting.jpg');--theme-edge:#d9b36a}
+[data-theme=tide]{--theme-paper:#101c30;--theme-ink:#e5f3fb;--theme-muted:#a9c0d6;--theme-accent:#78d5de;--theme-solid:#146579;--theme-art:url('/themes/tide-painting.jpg');--theme-edge:#497490}
 :root[data-theme]:not([data-theme=original]) :is(.window,.window~.scrim,.pop){
-color-scheme:light;--win:var(--theme-paper);--label:var(--theme-ink);--sub:var(--theme-muted);--blue:var(--theme-accent);--purple:var(--theme-accent);--green:var(--theme-accent);--teal:var(--theme-accent);--indigo:var(--theme-accent);--warn:#a43d22;
---card:color-mix(in srgb,var(--theme-paper) 89%,transparent);--sep:color-mix(in srgb,var(--theme-edge) 55%,transparent);--fill:color-mix(in srgb,var(--theme-accent) 10%,var(--theme-paper));--tile:var(--fill);--glass:color-mix(in srgb,var(--theme-paper) 96%,transparent);--g3:var(--theme-accent);
+color-scheme:var(--theme-scheme,light);--win:var(--theme-paper);--label:var(--theme-ink);--sub:var(--theme-muted);--blue:var(--theme-accent);--purple:var(--theme-accent);--green:var(--theme-accent);--teal:var(--theme-accent);--indigo:var(--theme-accent);--warn:var(--theme-warn,#a43d22);--danger-solid:#b23732;--red:var(--theme-red,var(--danger-solid));
+--action:var(--theme-solid,var(--theme-accent));--card:color-mix(in srgb,var(--theme-paper) 82%,var(--theme-surface,#ffffff88));--sep:color-mix(in srgb,var(--theme-edge) 50%,transparent);--fill:color-mix(in srgb,var(--theme-accent) 12%,var(--theme-paper));--tile:var(--fill);--glass:color-mix(in srgb,var(--theme-paper) 96%,transparent);--g3:var(--theme-accent);
 --round:"Songti SC","Noto Serif CJK SC",Georgia,serif;color:var(--label)}
-:root[data-theme=ember] :is(.window,.window~.scrim,.pop){color-scheme:dark;--warn:#ed8c62;--red:#e97254}
+:root:is([data-theme=ember],[data-theme=tide]){--theme-surface:#ffffff38;--theme-scheme:dark;--theme-warn:#ffbd81;--theme-red:#ff907b}
+:root:is([data-theme=ember],[data-theme=tide]) .sw:not(:checked){box-shadow:inset 0 0 0 1px var(--theme-edge)}
+:root:is([data-theme=ember],[data-theme=tide]) .sw:checked::after{background:var(--theme-paper)}
 :root[data-theme]:not([data-theme=original]) .window{background:var(--theme-paper)}
 :root[data-theme]:not([data-theme=original]) .window .main{background:linear-gradient(90deg,var(--theme-paper),transparent 65%),linear-gradient(to bottom,transparent,var(--theme-paper) 220px),var(--theme-art) right top/100% auto no-repeat,var(--theme-paper)}
-:root[data-theme]:not([data-theme=original]) .window .side{margin:44px 0 10px 10px;padding-top:14px;border:1px solid var(--sep);background:linear-gradient(to bottom,color-mix(in srgb,var(--theme-paper) 96%,transparent) 0%,color-mix(in srgb,var(--theme-paper) 92%,transparent) 32%,transparent 65%),var(--theme-art) left bottom/auto 100% no-repeat,var(--theme-paper);box-shadow:0 6px 22px #00000005}
+:root[data-theme]:not([data-theme=original]) .window .side{margin:44px 0 10px 10px;padding-top:14px;border:1px solid var(--sep);background:linear-gradient(to bottom,color-mix(in srgb,var(--theme-paper) 96%,transparent) 0%,color-mix(in srgb,var(--theme-paper) 89%,transparent) 30%,color-mix(in srgb,var(--theme-paper) 70%,transparent) 48%,transparent 73%),var(--theme-art) left bottom/auto 100% no-repeat,var(--theme-paper);box-shadow:0 6px 22px #00000005}
 :root[data-theme]:not([data-theme=original]) .window .brand{font:600 19px var(--round);margin-bottom:26px}
 :root[data-theme]:not([data-theme=original]) .window .nav button{height:44px}
 /* 分组后侧栏变长，下半截压在插画上：文字加一圈纸色光晕，插画照常露出来 */
 :root[data-theme]:not([data-theme=original]) .window :is(.nav-h,.nav button){text-shadow:0 0 3px var(--theme-paper),0 0 6px var(--theme-paper),0 0 10px var(--theme-paper)}
 :root[data-theme]:not([data-theme=original]) .window :is(.nav-h,.nav .sz){opacity:1;color:var(--label)}
-:root[data-theme]:not([data-theme=original]) .window .nav button.on{background:color-mix(in srgb,var(--theme-accent) 17%,transparent);color:var(--label)}
+:root[data-theme]:not([data-theme=original]) .window .nav button.on{
+  background:linear-gradient(100deg,color-mix(in srgb,var(--theme-accent) 20%,var(--theme-paper)),color-mix(in srgb,var(--theme-accent) 9%,var(--theme-paper)));
+  color:color-mix(in srgb,var(--theme-accent) 65%,var(--label));
+  text-shadow:none;
+}
+:root[data-theme]:not([data-theme=original]) .window .nav button .ic{background:none;color:inherit}
+:root[data-theme]:not([data-theme=original]) .window .nav button.on .ic{color:var(--theme-accent)}
 /* 设置按钮落在侧栏底部的画作上，补一层纸色底保证可读。 */
-:root[data-theme]:not([data-theme=original]) .window .nav.foot button{background:color-mix(in srgb,var(--theme-paper) 88%,transparent);box-shadow:inset 0 0 0 1px var(--sep);backdrop-filter:blur(8px)}
-:root[data-theme]:not([data-theme=original]) .window .nav.foot button.on{background:color-mix(in srgb,var(--theme-accent) 17%,var(--theme-paper));box-shadow:inset 3px 0 var(--theme-accent),inset 0 0 0 1px var(--sep)}
+:root[data-theme]:not([data-theme=original]) .window .nav.foot button:not(.on){background:color-mix(in srgb,var(--theme-paper) 88%,transparent);box-shadow:inset 0 0 0 1px var(--sep);backdrop-filter:blur(8px)}
 :root[data-theme]:not([data-theme=original]) .window .nav.foot button:not(.on):hover{background:var(--fill)}
 :root[data-theme]:not([data-theme=original]) .window :is(h1,.gh){font-family:var(--round)}
 :root[data-theme]:not([data-theme=original]) .window h1{font-size:40px;margin-bottom:8px}
 :root[data-theme]:not([data-theme=original]) .window .gh{font-size:16px;color:var(--label);font-weight:600}
-:root[data-theme]:not([data-theme=original]) .window :is(.group,.store){box-shadow:inset 0 0 0 1px var(--sep)}
-:root[data-theme]:not([data-theme=original]) .window :is(.side .ic,.row .ic:not(.lg)){background:var(--fill);color:var(--theme-accent)}
-:root[data-theme]:not([data-theme=original]) .window .btn,:root[data-theme]:not([data-theme=original]) .window~.scrim .btn{background:linear-gradient(160deg,color-mix(in srgb,var(--theme-accent),white 12%),var(--theme-accent));color:#fff;border-radius:9px}
+:root[data-theme]:not([data-theme=original]) .window :is(.group,.store){box-shadow:inset 0 0 0 1px var(--sep),0 3px 12px #00000006}
+:root[data-theme]:not([data-theme=original]) .window :is(.brand .ic,.row .ic:not(.lg)){background:var(--fill);color:var(--theme-accent)}
+:root[data-theme]:not([data-theme=original]) .window .btn,:root[data-theme]:not([data-theme=original]) .window~.scrim .btn{background:linear-gradient(160deg,color-mix(in srgb,var(--action),white 6%),var(--action));color:#fff;border-radius:9px}
 :root[data-theme]:not([data-theme=original]) .window .btn.gray,:root[data-theme]:not([data-theme=original]) .window~.scrim .btn.gray{background:var(--fill);color:var(--label);box-shadow:inset 0 0 0 1px var(--sep)}
-:root[data-theme]:not([data-theme=original]) .window .btn.red{background:var(--red);color:#fff}
+:root[data-theme]:not([data-theme=original]) .window .btn.red{background:var(--danger-solid);color:#fff}
 :root[data-theme]:not([data-theme=original]) .window :is(.link,.pill,.aib,.sh-hd svg,.aicard svg,.asks button:hover,.dd-item.on::before){color:var(--theme-accent)}
 :root[data-theme]:not([data-theme=original]) .window .spin{border-top-color:var(--theme-accent)}
 /* 上面那条统一设强调色的规则里有 `.asks button:hover`，优先级高，这里写两遍 .pill 压过它 */
-:root[data-theme]:not([data-theme=original]) .window button.pill.pill{--pc:var(--theme-accent);color:#fff;border-radius:9px}
-:root[data-theme]:not([data-theme=original]) .window :focus-visible{outline-color:var(--theme-accent)}
+:root[data-theme]:not([data-theme=original]) .window button.pill.pill{--pc:var(--action);color:#fff;border-radius:9px}
+:root[data-theme]:not([data-theme=original]) .window :focus-visible{outline-color:var(--blue)}
 :root[data-theme]:not([data-theme=original]) .window .ck{border-color:var(--theme-muted)}
-:root[data-theme]:not([data-theme=original]) .window .ck:checked{border-color:var(--theme-accent);background-color:var(--theme-accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E")}
-:root[data-theme]:not([data-theme=original]) .window .ck:indeterminate{border-color:var(--theme-accent);background:var(--theme-accent) linear-gradient(#fff,#fff) center/10px 2.5px no-repeat}
-:root[data-theme]:not([data-theme=original]) .window .orb{background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--theme-accent),white 25%),var(--theme-accent));box-shadow:0 20px 50px color-mix(in srgb,var(--theme-accent) 25%,transparent)}
+:root[data-theme]:not([data-theme=original]) .window .ck:checked{border-color:var(--action);background-color:var(--action);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E")}
+:root[data-theme]:not([data-theme=original]) .window .ck:indeterminate{border-color:var(--action);background:var(--action) linear-gradient(#fff,#fff) center/10px 2.5px no-repeat}
+:root[data-theme]:not([data-theme=original]) .window .orb{background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--action),white 15%),var(--action));box-shadow:0 20px 50px color-mix(in srgb,var(--theme-accent) 25%,transparent)}
 :root[data-theme]:not([data-theme=original]) .window .orb::after{border-color:var(--theme-accent)}
 :root[data-theme]:not([data-theme=original]) .window .ring i{background:conic-gradient(var(--theme-accent) calc(var(--p)*1%),var(--fill) 0)}
 :root[data-theme]:not([data-theme=original]) .window .tag{color:var(--warn);background:color-mix(in srgb,var(--orange) 15%,var(--theme-paper))}
@@ -385,23 +395,45 @@ color-scheme:light;--win:var(--theme-paper);--label:var(--theme-ink);--sub:var(-
 :root[data-theme]:not([data-theme=original]) .pop-in{--tile:color-mix(in srgb,var(--theme-paper) 82%,transparent)}
 :root[data-theme]:not([data-theme=original]) .pop{border-radius:16px;background:linear-gradient(90deg,var(--theme-paper),transparent 75%),linear-gradient(to bottom,color-mix(in srgb,var(--theme-paper) 30%,transparent),var(--theme-paper) 230px),var(--theme-art) right top/170% auto no-repeat,var(--theme-paper)}
 :root[data-theme]:not([data-theme=original]) .pop .tile{box-shadow:inset 0 0 0 1px var(--sep)}
-:root[data-theme]:not([data-theme=original]) .pop .btn{background:linear-gradient(160deg,color-mix(in srgb,var(--theme-accent),white 12%),var(--theme-accent));color:#fff}
+:root[data-theme]:not([data-theme=original]) .pop .btn{background:linear-gradient(160deg,color-mix(in srgb,var(--action),white 6%),var(--action));color:#fff}
 :root[data-theme]:not([data-theme=original]) .pop .btn.gray{background:var(--tile);color:var(--label)}
 
-/* 主题预览用实际装饰资源，不嵌入参考截图。 */
-.theme-picker{padding:18px}
-.theme-picker>p{margin:0 0 16px;color:var(--sub);font-size:13px;line-height:1.6}
-.theme-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
-.theme-option{text-align:left;border-radius:10px;padding:5px;border:1px solid var(--sep);background:var(--tile);min-width:0}
-.theme-option:hover{border-color:var(--label)}
-.theme-option.on{border-color:var(--label);box-shadow:0 0 0 1px var(--label)}
-.theme-preview{height:94px;display:flex;gap:12px;padding:10px;border-radius:7px;background:var(--preview-art) center/cover no-repeat,var(--preview-paper);overflow:hidden;color:var(--preview-color)}
-.theme-preview-original{background:linear-gradient(160deg,#5d88e3,#3567d6 45%,#29245d);color:white}
-.theme-preview-jade{--preview-art:url('/themes/jade-painting-thumb.jpg')}.theme-preview-ink{--preview-art:url('/themes/ink-painting-thumb.jpg')}.theme-preview-plum{--preview-art:url('/themes/plum-painting-thumb.jpg')}.theme-preview-ember{--preview-art:url('/themes/ember-painting-thumb.jpg')}.theme-preview-lotus{--preview-art:url('/themes/lotus-painting-thumb.jpg')}.theme-preview-porcelain{--preview-art:url('/themes/porcelain-painting-thumb.jpg')}
-.preview-side{width:22%;border:1px solid currentColor;border-radius:5px;background:color-mix(in srgb,var(--preview-paper) 70%,transparent);opacity:.55}
-.preview-panel{display:grid;align-content:center;gap:8px;flex:1}
-.preview-panel i{height:10px;border-radius:3px;background:currentColor;opacity:.3}.preview-panel i:first-child{height:22px;opacity:.65;width:60%}
-.theme-option-label{display:flex;justify-content:space-between;align-items:center;padding:8px 4px 3px;gap:4px;font-size:13px}
+/* 画作不叠加模拟控件。卡片展示自己的纸色与油墨，选中及焦点沿用当前窗口配色。 */
+.theme-picker{padding:16px 18px 18px}
+.theme-picker>p{margin:0 0 14px;color:var(--sub);font-size:13px;line-height:1.5}
+.theme-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.theme-option{
+  display:flex;flex-direction:column;overflow:hidden;min-width:0;border-radius:10px;
+  background:var(--theme-paper);color:var(--theme-ink);text-align:left;
+  box-shadow:0 0 0 1px var(--sep),0 2px 5px #0000000d;
+  transition:transform .16s ease-out,box-shadow .16s ease-out;
+}
+.theme-option:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--theme-accent),0 4px 10px #0000001a}
+.theme-option:active{transform:scale(.985)}
+.theme-option[aria-pressed=true]{box-shadow:0 0 0 2px var(--win),0 0 0 4px var(--theme-accent)}
+.theme-option:focus-visible{outline-offset:5px}
+.theme-preview{width:100%;aspect-ratio:3/2;overflow:hidden}
+.theme-preview img{display:block;width:100%;height:100%;object-fit:cover}
+.theme-option[data-theme=original]{--theme-paper:#223677;--theme-ink:white;--theme-edge:#6776ea;--theme-accent:#8ddfff}
+.theme-option[data-theme=original] .theme-preview{
+  background:radial-gradient(ellipse 95% 115% at 8% 110%,#525be1 25%,#90ccff 55%,transparent 56%),
+    radial-gradient(ellipse 95% 115% at 98% 0,#7cdeff 0%,#3980f5 54%,#345adb 68%,transparent 69%),
+    linear-gradient(140deg,#9edfff,#365fe1 38%,#2a226a 80%);
+}
+.theme-option-label{width:100%;min-height:35px;flex:1;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 9px;font-size:13px;font-weight:600}
+.theme-swatches{width:9px;height:9px;border-radius:50%;background:var(--theme-ink);box-shadow:-11px 0 var(--theme-accent),-22px 0 var(--theme-edge);margin-left:22px;flex:none}
+.theme-check{width:18px;height:18px;flex:none;padding:2px;border-radius:50%;background:var(--theme-accent);color:var(--theme-paper);stroke-width:3}
+@media(max-width:1180px){
+  .theme-grid{gap:12px}
+  .theme-option-label{padding-inline:8px}
+  .theme-option:not(:lang(zh)){position:relative}
+  .theme-option:not(:lang(zh)) .theme-option-label{justify-content:center;font-size:12px;padding-inline:4px}
+  .theme-option:not(:lang(zh)) .theme-swatches{display:none}
+  .theme-option:not(:lang(zh)) .theme-check{position:absolute;right:6px;bottom:41px;box-shadow:0 0 0 2px var(--theme-paper)}
+}
+@media(max-width:980px){.theme-option-label{font-size:12px;padding-inline:6px}}
+@media(max-width:890px){.theme-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,124px),1fr))}}
+@media(prefers-reduced-motion:reduce){.theme-option:hover,.theme-option:active{transform:none}}
 @media(max-width:900px){:root[data-theme]:not([data-theme=original]) .window .mem{flex-wrap:wrap;gap:14px}:root[data-theme]:not([data-theme=original]) .window .gauge.xl{width:100px}}
 @media(max-width:1050px){:root[data-theme]:not([data-theme=original]) .window .cols{grid-template-columns:minmax(0,1fr)}:root[data-theme]:not([data-theme=original]) .window .mem .num{overflow:visible;text-overflow:clip}}
 
@@ -437,7 +469,7 @@ color-scheme:light;--win:var(--theme-paper);--label:var(--theme-ink);--sub:var(-
 .tl{display:flex;flex-wrap:wrap;column-gap:4px;min-width:0;white-space:nowrap}
 .tl b{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:400}
 .tl small{flex:none;font-size:11px}
-.tm.grp{background:color-mix(in srgb,var(--blue) 75%,var(--win))}
+.tm.grp{background:var(--action,color-mix(in srgb,var(--blue) 75%,var(--win)))}
 .tm.grp>.tl,.tm.grp>.tl :is(b,small){color:#fff;font-weight:600}
 .tm-in{position:relative;flex:1;margin:3px -4px -2px}
 .tm-in .tm{padding:2px 4px;font-size:11px}

@@ -35,10 +35,16 @@ pub fn mode_of(id: CategoryId) -> Mode {
     }
 }
 
-/// 构建产物只认这三种目录名，别的目录一概不碰
+/// 构建产物只认这几种，别的目录一概不碰
 fn is_build_artifact(path: &Path) -> bool {
-    let named = |n: &str| path.file_name() == Some(std::ffi::OsStr::new(n));
-    named("target") || named("build") || (named("worktrees") && path.parent().and_then(Path::file_name) == Some(std::ffi::OsStr::new(".claude")))
+    let named = |p: &Path, n: &str| p.file_name() == Some(std::ffi::OsStr::new(n));
+    if named(path, "incremental") {
+        // Cargo：target/<profile>/incremental 或 target/<triple>/<profile>/incremental
+        return path.ancestors().skip(1).take(3).any(|a| named(a, "target"));
+    }
+    named(path, "target")
+        || named(path, "build")
+        || (named(path, "worktrees") && path.parent().and_then(Path::file_name) == Some(std::ffi::OsStr::new(".claude")))
 }
 
 /// 有没有叫这个名字的进程在运行。

@@ -205,7 +205,6 @@ export function SettingsPage({ active }: { active: boolean }) {
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const checkUpdate = () => api.updateCheck().then((u) => (u ? setUpdate(u) : toast(t('已经是最新版本'))), (e) => toast(t('没能检查更新：{0}', String(e))));
   const [theme, setSelectedTheme] = useState(currentTheme);
-  const themeNames = [t('原皮肤'), t('青绿山水'), t('水墨竹影'), t('朱砂梅韵'), t('玄金祥云'), t('敦煌莲华'), t('青花瓷')];
   // 实际在用的 AI：用户选的那个可用就用它，否则用第一个可用的（与后端的挑选规则一致）
   const backend: AiBackend | null = s ? (s.ai_backends.find((x) => x === s.ai_backend) ?? s.ai_backends[0] ?? null) : null;
 
@@ -329,12 +328,13 @@ export function SettingsPage({ active }: { active: boolean }) {
 
       <div className="gh">{t('主题')}</div>
       <div className="group theme-picker">
-        <p>{t('选择主题，统一改变背景、色调和装饰。原皮肤随时可以切回。')}</p>
+        <p>{t('选择后立即应用到主窗口和菜单栏面板。')}</p>
         <div className="theme-grid" role="group" aria-label={t('主题')}>
-          {THEMES.map((item, index) => (
+          {THEMES.map((item) => (
             <button
               key={item.id}
-              className={`theme-option ${theme === item.id ? 'on' : ''}`}
+              className="theme-option"
+              data-theme={item.id}
               aria-pressed={theme === item.id}
               onClick={() => {
                 try {
@@ -345,11 +345,13 @@ export function SettingsPage({ active }: { active: boolean }) {
                 }
               }}
             >
-              <span className={`theme-preview theme-preview-${item.id}`} style={{ '--preview-color': item.color, '--preview-paper': item.paper } as CSSProperties} aria-hidden="true">
-                <span className="preview-side" />
-                <span className="preview-panel"><i /><i /><i /></span>
+              <span className="theme-preview" aria-hidden="true">
+                {item.id !== 'original' && <img src={`/themes/${item.id}-painting-thumb.jpg`} alt="" loading="lazy" draggable={false} />}
               </span>
-              <span className="theme-option-label">{themeNames[index]}<span aria-hidden="true">{theme === item.id ? '✓' : ''}</span></span>
+              <span className="theme-option-label">
+                {item.name()}
+                {theme === item.id ? <Icon name="check" className="theme-check" /> : <span className="theme-swatches" aria-hidden="true" />}
+              </span>
             </button>
           ))}
         </div>
