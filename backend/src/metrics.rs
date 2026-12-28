@@ -52,11 +52,11 @@ fn app_dir(exe: &Path) -> Option<PathBuf> {
 }
 
 /// 最外层 `.app` 的包名，如 `Google Chrome`。
-fn app_name(dir: &Path) -> String {
+pub(crate) fn app_name(dir: &Path) -> String {
     dir.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
-fn app_of(exe: &Path) -> Option<String> {
+pub(crate) fn app_of(exe: &Path) -> Option<String> {
     app_dir(exe).map(|d| app_name(&d))
 }
 
@@ -64,33 +64,37 @@ fn app_of(exe: &Path) -> Option<String> {
 /// （Claude 桌面端启动的 Claude Code 住在单独的 `claude.app` 里，用户要求两者合成一行）。
 /// 自己不在任何 `.app` 里的，先从它的责任进程往上找
 /// （Docker 的虚拟机是系统代为启动的，父进程不是 Docker，只有责任进程指向它），
-/// 再从自己往上找；都没有就单独列出。结果按内存降序。
-pub fn group_processes(raw: &[RawProc]) -> Vec<Proc> {
+/// 再从自己往上找。返回应用包路径和归属链上最外层应用进程的 PID。
+pub(crate) fn process_owners(raw: &[RawProc]) -> impl Iterator<Item = (&RawProc, Option<(PathBuf, u32)>)> {
     let by_pid: HashMap<u32, &RawProc> = raw.iter().map(|p| (p.pid, p)).collect();
-    // 从某个进程起沿父进程一路往上，取最顶层的那个 `.app`
-    let app_up = |start: Option<&RawProc>| -> Option<PathBuf> {
-        let (mut cur, mut top) = (start, None);
-        // 上限防止父子关系成环
-        for _ in 0..64 {
-            let Some(c) = cur else { break };
-            top = c.exe.as_deref().and_then(app_dir).or(top);
-            cur = c.parent.and_then(|pp| by_pid.get(&pp).copied());
-        }
-        top
-    };
-    let owner = |p: &RawProc| -> Option<PathBuf> {
-        if p.exe.as_deref().and_then(app_dir).is_some() {
-            return app_up(Some(p));
-        }
-        let responsible = p.responsible.filter(|r| *r != p.pid).and_then(|r| by_pid.get(&r).copied());
-        app_up(responsible).or_else(|| app_up(Some(p)))
-    };
+    raw.iter().map(move |p| {
+        // 从某个进程起沿父进程一路往上，取最顶层的那个 `.app`
+        let app_up = |start: Option<&RawProc>| -> Option<(PathBuf, u32)> {
+            let (mut cur, mut top) = (start, None);
+            // 上限防止父子关系成环
+            for _ in 0..64 {
+                let Some(c) = cur else { break };
+                top = c.exe.as_deref().and_then(app_dir).map(|dir| (dir, c.pid)).or(top);
+                cur = c.parent.and_then(|pp| by_pid.get(&pp).copied());
+            }
+            top
+        };
+        let owner = if p.exe.as_deref().and_then(app_dir).is_some() {
+            app_up(Some(p))
+        } else {
+            let responsible = p.responsible.filter(|r| *r != p.pid).and_then(|r| by_pid.get(&r).copied());
+            app_up(responsible).or_else(|| app_up(Some(p)))
+        };
+        (p, owner)
+    })
+}
 
+pub fn group_processes(raw: &[RawProc]) -> Vec<Proc> {
     let mut groups: HashMap<String, Proc> = HashMap::new();
-    for p in raw {
+    for (p, owner) in process_owners(raw) {
         // 不属于任何应用的进程用「名称#进程号」做键，保证互不合并
-        let (key, name, app_path) = match owner(p) {
-            Some(dir) => (app_name(&dir), app_name(&dir), Some(dir.to_string_lossy().into_owned())),
+        let (key, name, app_path) = match owner {
+            Some((dir, _)) => (app_name(&dir), app_name(&dir), Some(dir.to_string_lossy().into_owned())),
             None => (format!("{}#{}", p.name, p.pid), p.name.clone(), None),
         };
         let g = groups.entry(key).or_insert(Proc { name, pid: p.pid, mem_bytes: 0, cpu_pct: 0.0, app_path });
@@ -106,7 +110,7 @@ pub fn group_processes(raw: &[RawProc]) -> Vec<Proc> {
 
 /// 进程的（实际占用的内存，累计 CPU 时间 纳秒）。内存包含被系统压缩和换出到磁盘的部分，与「活动监视器」的「内存」一列同口径。
 /// 内存吃紧时大户的内存大半被压缩，只看留在物理内存里的部分会小好几倍。读不到（别的用户的进程）时返回 None。
-fn usage(pid: u32) -> Option<(u64, u64)> {
+pub(crate) fn usage(pid: u32) -> Option<(u64, u64)> {
     static TIMEBASE: std::sync::OnceLock<(u64, u64)> = std::sync::OnceLock::new();
     // CPU 时间的单位是系统时钟的刻度，Apple 芯片上一刻不是一纳秒
     #[allow(deprecated)]
@@ -152,7 +156,7 @@ pub fn hogs(n: usize) -> (Vec<Hog>, Vec<Hog>) {
 }
 
 /// 全部进程号。
-fn all_pids() -> Vec<u32> {
+pub(crate) fn all_pids() -> Vec<u32> {
     // SAFETY: 先问个数，多留些余量再取；返回值是实际写入的个数。
     unsafe {
         let n = libc::proc_listallpids(std::ptr::null_mut(), 0);
@@ -168,24 +172,36 @@ fn all_pids() -> Vec<u32> {
 
 /// 进程的（父进程，启动时间 微秒）。启动时间用来识别进程号被复用。读不到（别的用户的进程）返回 None。
 fn bsd_info(pid: u32) -> Option<(Option<u32>, u64)> {
+    let info = process_info(pid)?;
+    Some(((info.pbi_ppid != 0).then_some(info.pbi_ppid), info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec))
+}
+
+pub(crate) fn process_info(pid: u32) -> Option<libc::proc_bsdinfo> {
     let mut info = std::mem::MaybeUninit::<libc::proc_bsdinfo>::zeroed();
     let size = std::mem::size_of::<libc::proc_bsdinfo>() as libc::c_int;
     // SAFETY: 输出缓冲区是本函数的局部变量，大小与声明一致。
     let got = unsafe { libc::proc_pidinfo(pid as libc::c_int, libc::PROC_PIDTBSDINFO, 0, info.as_mut_ptr().cast(), size) };
-    (got == size).then(|| {
-        let info = unsafe { info.assume_init() };
-        ((info.pbi_ppid != 0).then_some(info.pbi_ppid), info.pbi_start_tvsec * 1_000_000 + info.pbi_start_tvusec)
-    })
+    (got == size).then(|| unsafe { info.assume_init() })
 }
 
 /// 启动时用的可执行文件路径（不解开符号链接，和以前用的 sysinfo 同口径：`~/.local/bin/claude` 的名字是 claude，
 /// 不是它指向的版本号文件）。读不到参数区（别的用户的进程）时退回系统记录的真实路径。
 fn exe_path(pid: u32) -> Option<PathBuf> {
     use std::os::unix::ffi::OsStrExt;
+    let args = process_args(pid);
+    // 开头是参数个数（一个 int），紧跟着以 0 结尾的可执行文件路径
+    let path = args.get(std::mem::size_of::<libc::c_int>()..).map(|rest| &rest[..rest.iter().position(|b| *b == 0).unwrap_or(rest.len())]);
+    if let Some(path) = path.filter(|p| !p.is_empty()) {
+        return Some(PathBuf::from(std::ffi::OsStr::from_bytes(path)));
+    }
+    kernel_path(pid)
+}
+
+pub(crate) fn process_args(pid: u32) -> Vec<u8> {
     let mut mib = [libc::CTL_KERN, libc::KERN_PROCARGS2, pid as libc::c_int];
     let mut size = 0usize;
     // SAFETY: 先问大小再按大小分配；缓冲区和长度都是本函数的局部变量。
-    let args = unsafe {
+    unsafe {
         let mut buf = Vec::new();
         if libc::sysctl(mib.as_mut_ptr(), 3, std::ptr::null_mut(), &mut size, std::ptr::null_mut(), 0) == 0 && size > 0 {
             buf.resize(size, 0u8);
@@ -196,12 +212,10 @@ fn exe_path(pid: u32) -> Option<PathBuf> {
             }
         }
         buf
-    };
-    // 开头是参数个数（一个 int），紧跟着以 0 结尾的可执行文件路径
-    let path = args.get(std::mem::size_of::<libc::c_int>()..).map(|rest| &rest[..rest.iter().position(|b| *b == 0).unwrap_or(rest.len())]);
-    if let Some(path) = path.filter(|p| !p.is_empty()) {
-        return Some(PathBuf::from(std::ffi::OsStr::from_bytes(path)));
     }
+}
+
+pub(crate) fn kernel_path(pid: u32) -> Option<PathBuf> {
     let mut buf = vec![0u8; libc::PROC_PIDPATHINFO_MAXSIZE as usize];
     // SAFETY: 缓冲区大小按系统要求的上限分配；返回值是写入的字节数。
     let n = unsafe { libc::proc_pidpath(pid as libc::c_int, buf.as_mut_ptr().cast(), buf.len() as u32) };
@@ -223,7 +237,7 @@ struct Known {
 
 /// 系统认定的、该为这个进程负责的应用进程。「活动监视器」这类工具靠它把代为启动的服务进程归到应用名下。
 /// 这是苹果没有公开的接口，所以运行时再找：哪天系统去掉了它，这里返回 None，合并规则退回只看父进程。
-fn responsible_pid(pid: u32) -> Option<u32> {
+pub(crate) fn responsible_pid(pid: u32) -> Option<u32> {
     type Lookup = unsafe extern "C" fn(libc::pid_t) -> libc::pid_t;
     static LOOKUP: std::sync::OnceLock<Option<Lookup>> = std::sync::OnceLock::new();
     let lookup = (*LOOKUP.get_or_init(|| {

@@ -4,6 +4,8 @@ pub mod apps;
 pub mod autostart;
 pub mod care;
 mod commands;
+mod cpu_task;
+mod smart_cpu;
 pub mod keyboard;
 mod keychain;
 pub mod db;
@@ -12,6 +14,8 @@ pub mod i18n;
 pub mod icon;
 pub mod mascot;
 pub mod metrics;
+mod memory_sample;
+mod smart_memory;
 mod migrate;
 pub mod model;
 pub mod optimize;
@@ -165,12 +169,22 @@ fn spawn_sampler(app: AppHandle) -> std::thread::Thread {
         let mut sampler = metrics::Sampler::new();
         let mut last_alert_day = None;
         let mut last_usage_day = None;
+        let mut high_cpu = smart_cpu::HighCpu::default();
         loop {
             let shown: Vec<String> =
                 app.webview_windows().into_iter().filter(|(_, w)| w.is_visible().unwrap_or(false)).map(|(label, _)| label).collect();
             // 进程列表任一窗口可见就刷新；温度、风扇这些只有菜单栏面板显示，面板可见才读
             let snap = sampler.sample(!shown.is_empty(), shown.iter().any(|l| l == tray::POPOVER));
             daily_housekeeping(&app, &snap, &mut last_alert_day, &mut last_usage_day);
+            if high_cpu.tick(snap.ts_ms, snap.cpu.usage_pct)
+                && app.path().app_data_dir().is_ok_and(|dir| !db::load_settings(&dir).mute_runaway)
+            {
+                use tauri_plugin_notification::NotificationExt;
+                let _ = app.notification().builder()
+                    .title(i18n::t("整机 CPU 持续高负载"))
+                    .body(i18n::t("CPU 占用已连续 5 分钟达到 90% 或以上。请在「优化速度」中查看高占用任务。"))
+                    .show();
+            }
             tray::update_title(&app, &snap);
             *app.state::<commands::Latest>().0.lock().unwrap() = Some(snap.clone());
             // 收着的窗口不发：它重新显示时会叫醒采样线程马上补一份，曲线历史随快照下发，不会断档
@@ -218,6 +232,8 @@ pub fn run() {
                 .build(),
         )
         .manage(commands::Latest::default())
+        .manage(smart_memory::Review::default())
+        .manage(smart_cpu::Review::default())
         .manage(commands::LastScan::default())
         .manage(system::Awake::default())
         .manage(keyboard::KeyboardLock::default())
@@ -258,6 +274,10 @@ pub fn run() {
             commands::volumes_list,
             commands::volume_eject,
             commands::process_quit,
+            commands::smart_cpu_scan,
+            commands::smart_cpu_lower,
+            commands::smart_memory_scan,
+            commands::smart_memory_quit,
             commands::mem_free,
             commands::apps_quit,
             commands::open_full_disk_access_settings,

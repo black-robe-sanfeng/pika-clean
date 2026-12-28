@@ -2704,6 +2704,7 @@ dependencies = [
  "tauri-plugin-global-shortcut",
  "tauri-plugin-notification",
  "tauri-plugin-updater",
+ "toml 1.1.8+spec-1.1.0",
  "trash",
  "ureq",
 ]

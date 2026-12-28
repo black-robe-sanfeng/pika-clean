@@ -23,6 +23,49 @@ export interface Snapshot {
   net_hist: number[];
 }
 
+export interface CpuTask {
+  id: string;
+  pid: number;
+  name: string;
+  cpu_pct: number;
+  kind: 'compiler' | 'package' | 'docker_build' | 'vm' | 'other';
+  eligible: boolean;
+  lowered: boolean;
+  target: string | null;
+}
+
+export interface CpuGroup {
+  name: string;
+  self_pct: number;
+  children_pct: number;
+  tasks: CpuTask[];
+}
+
+export interface CpuResult {
+  id: string;
+  status: 'lowered' | 'skipped' | 'failed';
+}
+
+export interface SmartMemoryRow {
+  id: string;
+  pid: number;
+  name: string;
+  owner: string | null;
+  mem_bytes: number;
+  age_seconds: number;
+  ports: number[];
+  disabled: boolean;
+  duplicate: boolean;
+  kind: 'host' | 'mcp' | 'webkit' | 'ai' | 'dev' | 'protected' | 'orphan';
+  risk: 'suggest' | 'confirm' | 'keep';
+  reason: 'host' | 'protected' | 'active' | 'unknown' | 'managed' | 'disabled' | 'duplicate' | 'orphan' | 'old' | 'listening' | 'recent';
+}
+
+export interface SmartMemoryResult {
+  id: string;
+  status: 'exited' | 'skipped' | 'running' | 'failed';
+}
+
 export interface Proc {
   name: string;
   pid: number;

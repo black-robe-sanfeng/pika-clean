@@ -177,6 +177,8 @@ const TABLE: &[(&str, [&str; 4])] = &[
     ("先退出 {0} 再清理", ["先結束 {0} 再清理", "Quit {0} first", "先に {0} を終了してください", "먼저 {0}을(를) 종료하세요"]),
     ("可以清理一下了", ["可以清理一下了", "Time for a cleanup", "そろそろクリーンアップしましょう", "정리할 때가 됐어요"]),
     ("缓存和日志攒了 {0} GB。打开 Pika Clean 一键清理？", ["快取和日誌累積了 {0} GB。打開 Pika Clean 一鍵清理？", "Caches and logs add up to {0} GB. Open Pika Clean to clean up?", "キャッシュとログが {0} GB たまっています。Pika Clean を開いてクリーンアップしますか？", "캐시와 로그가 {0} GB 쌓였습니다. Pika Clean을 열어 정리할까요?"]),
+    ("整机 CPU 持续高负载", ["整機 CPU 持續高負載", "Sustained high CPU usage", "Mac 全体の CPU 高負荷が続いています", "시스템 CPU 사용량이 계속 높습니다"]),
+    ("CPU 占用已连续 5 分钟达到 90% 或以上。请在「优化速度」中查看高占用任务。", ["CPU 使用率已連續 5 分鐘達 90% 或以上。請在「最佳化速度」查看高用量任務。", "CPU usage has been at least 90% for 5 minutes. Open Speed Up to see which tasks are busy.", "CPU 使用率が 5 分間 90% 以上です。「高速化」で負荷の高いタスクを確認してください。", "CPU 사용량이 5분 동안 90% 이상입니다. 속도 최적화에서 작업을 확인하세요."]),
     ("{0} 一直占满 CPU", ["{0} 一直佔滿 CPU", "{0} keeps maxing out the CPU", "{0} が CPU を使い続けています", "{0}이(가) CPU를 계속 최대로 쓰고 있어요"]),
     ("已经连续 {0} 分钟以上，电脑可能变慢、发热。打开 Pika Clean 的「优化速度」看看要不要结束它？", ["已經連續 {0} 分鐘以上，電腦可能變慢、發熱。打開 Pika Clean 的「最佳化速度」看看要不要結束它？", "For over {0} minutes now, which can slow your Mac and heat it up. Open Speed Up in Pika Clean to decide whether to quit it?", "{0} 分以上続いていて、Mac が遅くなったり熱くなったりすることがあります。Pika Clean の「高速化」で終了するか確認しますか？", "{0}분 넘게 이어지고 있어 Mac이 느려지거나 뜨거워질 수 있어요. Pika Clean의 「속도 최적화」에서 종료할지 확인할까요?"]),
     ("磁盘空间快用完了", ["磁碟空間快用完了", "Disk space is running low", "ディスクの空き容量が残りわずかです", "디스크 공간이 거의 없습니다"]),

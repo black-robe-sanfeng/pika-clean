@@ -319,8 +319,8 @@ export function SettingsPage({ active }: { active: boolean }) {
         </label>
         <label className="row">
           <span className="grow">
-            <span>{t('进程占满 CPU 时提醒')}</span>
-            <small>{t('某个应用连续 5 分钟以上把 CPU 占满（卡住的网页、跑飞的脚本）时发一条系统通知')}</small>
+            <span>{t('CPU 持续高占用提醒')}</span>
+            <small style={{ whiteSpace: 'normal' }}>{t('整机或单个进程连续 5 分钟占用至少 90% 时通知。常见编译器只计入整机。')}</small>
           </span>
           <input className="sw" type="checkbox" checked={s?.runaway_alert ?? true} disabled={!s} onChange={(e) => api.runawayAlertSet(e.target.checked).then(reload)} />
         </label>

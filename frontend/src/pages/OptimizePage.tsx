@@ -1,5 +1,7 @@
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { type AdminError, type AdminTask, api, type LoginItem, type LoginItems, type Passwordless, type Proc, useAiAvailable, useSnapshot } from '../api';
+import { SmartCpuSheet } from './SmartCpuSheet';
+import { SmartMemorySheet } from './SmartMemorySheet';
 import { Check } from '../components/Check';
 import { AiAnswer } from '../components/AiAnswer';
 import { AppIcon } from '../components/AppIcon';
@@ -175,6 +177,7 @@ export function OptimizePage({ active }: { active: boolean }) {
   const [free, setFree] = useState<Passwordless | null>(null);
   const [remember, setRemember] = useState(false);
   const [diagnose, setDiagnose] = useState(0);
+  const [smartOpen, setSmartOpen] = useState<'cpu' | 'memory' | null>(null);
   const [memOpen, setMemOpen] = useState(false);
   // 正在执行的维护任务：执行中按钮不能再点，免得连点两次跑两遍
   const [running, setRunning] = useState<Partial<Record<AdminTask, boolean>>>({});
@@ -215,7 +218,7 @@ export function OptimizePage({ active }: { active: boolean }) {
 
   return (
     <>
-      <div className="scroll">
+      <div className="scroll" inert={!!smartOpen}>
         <h1 className="title-row">
           {t('优化速度')}
           {ai && (
@@ -234,7 +237,12 @@ export function OptimizePage({ active }: { active: boolean }) {
         <div className="cols optimize-grid">
           <div className="opt-column">
             <div className="opt-section opt-memory">
-              <div className="gh">{t('内存')}</div>
+              <div className="gh" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                {t('内存')}
+                <button className="btn sm" disabled={memOpen || loginsOpen} onClick={() => setSmartOpen('memory')}>
+                  {t('智能内存清理')}
+                </button>
+              </div>
               <MemoryCard active={active} status={status.purge_memory} running={!!running.purge_memory} onPurge={() => {
                   setLoginsOpen(false);
                   setMemOpen(true);
@@ -284,13 +292,20 @@ export function OptimizePage({ active }: { active: boolean }) {
               </div>
             </div>
             <div className="opt-section opt-processes">
-              <div className="gh">{t('占用资源最多的进程 · 含被压缩和换出到磁盘的内存')}</div>
+              <div className="gh" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                <span title={t('占用资源最多的进程 · 含被压缩和换出到磁盘的内存')}>{t('高占用进程 Top 5')}</span>
+                <button className="btn sm" disabled={memOpen || loginsOpen} onClick={() => setSmartOpen('cpu')}>
+                  {t('智能 CPU 优化')}
+                </button>
+              </div>
               <TopProcesses active={active} />
             </div>
           </div>
         </div>
       </div>
 
+      {smartOpen === 'cpu' && <SmartCpuSheet onClose={() => setSmartOpen(null)} />}
+      {smartOpen === 'memory' && <SmartMemorySheet onClose={() => setSmartOpen(null)} />}
       <MemorySheet open={memOpen} noPassword={noPassword('purge_memory')} onClose={() => setMemOpen(false)} onDone={(msg) => setStatus((s) => ({ ...s, purge_memory: msg }))} />
       <LoginSheet open={loginsOpen} items={list ?? []} appsUnreadable={!!logins?.apps_unreadable} onClose={() => setLoginsOpen(false)} reload={() => api.loginItems().then(setLogins)} />
 

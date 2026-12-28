@@ -381,3 +381,51 @@ pub struct AppInfo {
     /// 主程序之外、包里正在运行的进程名（比如 Xcode 里的 git、clang）。卸载前也会请它们退出
     pub tools_running: Vec<String>,
 }
+
+#[derive(Debug, Serialize)]
+pub struct SmartMemoryRow {
+    pub id: String,
+    pub pid: u32,
+    pub name: String,
+    pub owner: Option<String>,
+    pub mem_bytes: u64,
+    pub age_seconds: u64,
+    pub disabled: bool,
+    pub duplicate: bool,
+    pub ports: Vec<u16>,
+    pub kind: &'static str,
+    pub risk: &'static str,
+    pub reason: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SmartMemoryResult {
+    pub id: String,
+    pub status: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CpuGroup {
+    pub name: String,
+    pub self_pct: f32,
+    pub children_pct: f32,
+    pub tasks: Vec<CpuTask>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CpuTask {
+    pub id: String,
+    pub pid: u32,
+    pub name: String,
+    pub cpu_pct: f32,
+    pub kind: &'static str,
+    pub target: Option<&'static str>,
+    pub eligible: bool,
+    pub lowered: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CpuAdjustment {
+    pub id: String,
+    pub status: &'static str,
+}

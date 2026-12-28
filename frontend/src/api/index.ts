@@ -4,7 +4,7 @@ import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { Lang } from '../lib/i18n.ts';
-import type { AdminTask, AiBackend, Answer, AppInfo, AppUpdate, CareReport, ClaudeModel, CleanProgress, DevEnvReport, DevTarget, DeviceInfo, DockMode, Effort, JournalSummary, MenubarShow, Leftover, Plugin, TrashedApp, LoginItem, LoginItems, Organized, Passwordless, Plan, Progress, RemoveResult, ScanReport, SettingsView, Snapshot, SpaceProgress, SpaceReport, Trashed, UninstallProgress, UpdateInfo, UsageTrend, WeekReport } from './types';
+import type { AdminTask, AiBackend, Answer, AppInfo, AppUpdate, CareReport, ClaudeModel, CleanProgress, DevEnvReport, DevTarget, DeviceInfo, DockMode, Effort, JournalSummary, MenubarShow, Leftover, Plugin, TrashedApp, LoginItem, LoginItems, Organized, Passwordless, Plan, Progress, RemoveResult, ScanReport, SettingsView, CpuGroup, CpuResult, SmartMemoryResult, SmartMemoryRow, Snapshot, SpaceProgress, SpaceReport, Trashed, UninstallProgress, UpdateInfo, UsageTrend, WeekReport } from './types';
 import { t } from '../lib/i18n.ts';
 
 export type * from './types';
@@ -98,6 +98,10 @@ export const api = {
   memFree: () => call<number | null>('mem_free'),
   /** 请这几个应用退出并等它们退出，返回没有退出的名字 */
   appsQuit: (names: string[]) => call<string[]>('apps_quit', { names }),
+  smartCpuScan: () => call<CpuGroup[]>('smart_cpu_scan'),
+  smartCpuLower: (ids: string[]) => call<CpuResult[]>('smart_cpu_lower', { ids }),
+  smartMemoryScan: () => call<SmartMemoryRow[]>('smart_memory_scan'),
+  smartMemoryQuit: (ids: string[]) => call<SmartMemoryResult[]>('smart_memory_quit', { ids }),
   openFullDiskAccessSettings: () => call<void>('open_full_disk_access_settings'),
   openSponsorPage: () => call<void>('open_sponsor_page'),
   openFeedbackPage: () => call<void>('open_feedback_page'),

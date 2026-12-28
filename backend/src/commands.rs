@@ -1343,3 +1343,32 @@ pub fn ai_explain_trend(app: AppHandle, on_delta: Channel<String>, fresh: Option
     let trend = db::usage_trend(&db::load_usage(&data_dir(&app)?)).ok_or(AiError::Failed(t("用量记录还不够两天").into()))?;
     ask(&app, Kind::ExplainTrend, ai::input_for_trend(&trend.points), Some(&on_delta), fresh)
 }
+
+#[tauri::command]
+pub async fn smart_memory_scan(app: AppHandle) -> Result<Vec<crate::model::SmartMemoryRow>, String> {
+    blocking(move || crate::smart_memory::scan(&app.state::<crate::smart_memory::Review>())).await
+}
+
+#[tauri::command]
+pub async fn smart_memory_quit(app: AppHandle, ids: Vec<String>) -> Result<Vec<crate::model::SmartMemoryResult>, String> {
+    blocking(move || {
+        let result = crate::smart_memory::quit(&app.state::<crate::smart_memory::Review>(), ids)?;
+        if result.iter().any(|r| r.status == "exited") {
+            if let Ok(dir) = app.path().app_data_dir() {
+                let _ = db::append_optimize(&dir, "quit");
+            }
+        }
+        crate::wake_sampler(&app);
+        Ok(result)
+    }).await
+}
+
+#[tauri::command]
+pub async fn smart_cpu_scan(app: AppHandle) -> Result<Vec<crate::model::CpuGroup>, String> {
+    blocking(move || crate::smart_cpu::scan(&app.state::<crate::smart_cpu::Review>())).await
+}
+
+#[tauri::command]
+pub async fn smart_cpu_lower(app: AppHandle, ids: Vec<String>) -> Result<Vec<crate::model::CpuAdjustment>, String> {
+    blocking(move || crate::smart_cpu::lower(&app.state::<crate::smart_cpu::Review>(), ids)).await
+}

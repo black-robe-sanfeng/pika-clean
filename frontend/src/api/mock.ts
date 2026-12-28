@@ -3,7 +3,7 @@
 // 所以它同时是前后端数据格式的对照样本。
 import scan from './fixtures/scan.json';
 import snapshot from './fixtures/snapshot.json';
-import type { AppInfo, DevEnvReport, LoginItem, RemoveResult, ScanReport, Snapshot, SpaceNode, SpaceReport } from './types';
+import type { AppInfo, DevEnvReport, LoginItem, RemoveResult, ScanReport, CpuGroup, CpuResult, SmartMemoryResult, SmartMemoryRow, Snapshot, SpaceNode, SpaceReport } from './types';
 
 const base = snapshot as Snapshot;
 const report = scan as ScanReport;
@@ -115,6 +115,8 @@ let mockApps: AppInfo[] = [
   app('Keynote 讲演', 'com.example.keynote', 0.7, null, 0),
 ];
 
+let cpuAlert = true;
+const lowered = new Set<string>();
 let scanned = false;
 let scanTimers: ReturnType<typeof setTimeout>[] = [];
 let mockIgnored: string[] = [];
@@ -234,7 +236,7 @@ export function call(cmd: string, args?: Record<string, unknown>): unknown {
     case 'update_check':
       return null;
     case 'settings_get':
-      return { autostart: false, ai_consent: consented, dock, ai_backends: apiCfg ? ['claude_cli', 'api_key'] : ['claude_cli'], ai_backend: backend, claude, api: apiCfg, api_key_set: !!apiCfg, onboarded: true, low_disk_alert: true, clean_reminder: true, hotkey: false, trash_watch: true, runaway_alert: true, menubar: { cpu: true, mem: false, disk: false, net: false }, full_disk_access: false, version: '0.1.0', language: mockLanguage(), lang: mockLanguage() ?? 'zh-Hans' };
+      return { autostart: false, ai_consent: consented, dock, ai_backends: apiCfg ? ['claude_cli', 'api_key'] : ['claude_cli'], ai_backend: backend, claude, api: apiCfg, api_key_set: !!apiCfg, onboarded: true, low_disk_alert: true, clean_reminder: true, hotkey: false, trash_watch: true, runaway_alert: cpuAlert, menubar: { cpu: true, mem: false, disk: false, net: false }, full_disk_access: false, version: '0.1.0', language: mockLanguage(), lang: mockLanguage() ?? 'zh-Hans' };
     case 'autostart_set':
       return args!.on;
     case 'ai_claude_set':
@@ -306,7 +308,6 @@ export function call(cmd: string, args?: Record<string, unknown>): unknown {
     case 'clean_reminder_set':
     case 'hotkey_set':
     case 'trash_watch_set':
-    case 'runaway_alert_set':
     case 'menubar_set':
     case 'plugin_trash':
     case 'plugin_show':
@@ -353,6 +354,41 @@ export function call(cmd: string, args?: Record<string, unknown>): unknown {
     case 'volume_eject':
     case 'mem_free':
       return Math.round(3e9 + Math.random() * 1e9);
+    case 'runaway_alert_set':
+      cpuAlert = !!args!.on;
+      return undefined;
+    case 'smart_cpu_scan': {
+      const groups: CpuGroup[] = [
+        { name: 'Docker', self_pct: 1.1, children_pct: 450.7, tasks: [
+          { id: 'vm', pid: 6139, name: 'VirtualMachine', cpu_pct: 450.7, kind: 'vm', target: null, eligible: false, lowered: false },
+          { id: 'docker', pid: 6137, name: 'Docker', cpu_pct: 1.1, kind: 'other', target: null, eligible: false, lowered: false },
+        ] },
+        { name: 'starCode', self_pct: 1, children_pct: 182, tasks: [
+          { id: 'arm', pid: 68729, name: 'rustc', cpu_pct: 91, kind: 'compiler', target: 'aarch64-apple-darwin', eligible: !lowered.has('arm'), lowered: lowered.has('arm') },
+          { id: 'intel', pid: 68730, name: 'rustc', cpu_pct: 89, kind: 'compiler', target: 'x86_64-apple-darwin', eligible: true, lowered: false },
+          { id: 'cargo', pid: 67216, name: 'cargo', cpu_pct: 2, kind: 'package', target: null, eligible: false, lowered: false },
+          { id: 'gui', pid: 41321, name: 'starCode', cpu_pct: 1, kind: 'other', target: null, eligible: false, lowered: false },
+          { id: 'build', pid: 69653, name: 'docker', cpu_pct: 0, kind: 'docker_build', target: 'linux/amd64', eligible: false, lowered: false },
+        ] },
+      ];
+      return new Promise((resolve) => setTimeout(() => resolve(groups), 500));
+    }
+    case 'smart_cpu_lower':
+      return (args!.ids as string[]).map((id): CpuResult => {
+        if (id === 'arm') lowered.add(id);
+        return { id, status: lowered.has(id) ? 'lowered' : 'skipped' };
+      });
+    case 'smart_memory_scan': {
+      const rows: SmartMemoryRow[] = [
+        { id: 'tool', pid: 4135, name: 'memory', kind: 'mcp', disabled: true, duplicate: true, owner: null, mem_bytes: 216000000, age_seconds: 76300, ports: [], risk: 'suggest', reason: 'disabled' },
+        { id: 'dev', pid: 5263, name: 'vite', kind: 'dev', disabled: false, duplicate: false, owner: null, mem_bytes: 159000000, age_seconds: 31000, ports: [7630], risk: 'confirm', reason: 'listening' },
+        { id: 'host', pid: 3057, name: 'Reader', kind: 'host', disabled: false, duplicate: false, owner: null, mem_bytes: 245000000, age_seconds: 7600, ports: [], risk: 'confirm', reason: 'host' },
+        { id: 'web', pid: 2287, name: 'WebContent', kind: 'webkit', disabled: false, duplicate: false, owner: 'Books', mem_bytes: 230000000, age_seconds: 700, ports: [], risk: 'keep', reason: 'managed' },
+      ];
+      return new Promise((resolve) => setTimeout(() => resolve(rows), 600));
+    }
+    case 'smart_memory_quit':
+      return (args!.ids as string[]).map((id): SmartMemoryResult => ({ id, status: id === 'tool' ? 'exited' : 'skipped' }));
     case 'apps_quit':
       return new Promise((resolve) => setTimeout(() => resolve([]), 1200));
     case 'process_quit':
